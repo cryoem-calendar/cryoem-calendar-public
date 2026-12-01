@@ -1,0 +1,342 @@
+<!-- 公開用ページ（閲覧専用）。予約者名・メモなどは一切含まれません。Reserved / Maintenance のみを表示します。 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Equipment Reservation Calendar</title>
+<style>
+:root{--sat:#1a73e8;--sun:#d93025;--bg:#fff;--fg:#202124;--mut:#70757a;--line:#dadce0;--pri:#1a73e8;--a:#ef6c00;--b:#a5d6a7;--hov:#f1f3f4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#202124;--fg:#e8eaed;--mut:#9aa0a6;--line:#3c4043;--pri:#8ab4f8;--hov:#303134;--sat:#8ab4f8;--sun:#f28b82}}
+:root[data-theme="dark"]{--bg:#202124;--fg:#e8eaed;--mut:#9aa0a6;--line:#3c4043;--pri:#8ab4f8;--hov:#303134;--sat:#8ab4f8;--sun:#f28b82}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 "Google Sans",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:18px;margin:0 12px 0 0;font-weight:400}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover{background:var(--hov)}
+.pri{background:var(--pri);color:#fff;border-color:var(--pri)}.pri:hover{background:var(--pri);opacity:.9}
+#title{font-size:20px;min-width:110px}
+.legend{margin-left:auto;display:flex;gap:12px;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));min-width:630px}
+.dow{padding:6px;text-align:center;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line)}
+.urls{padding:8px 12px;border-bottom:1px solid var(--line);background:var(--hov)}.urls label{margin:6px 0 2px}
+.mail{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:16px;padding:12px}@media(max-width:820px){.mail{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+pre#pv{white-space:pre-wrap;word-break:break-word;font:inherit;margin:0}
+.warnbox{border:1px solid #d93025;color:#d93025;border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.hint{color:var(--mut);font-size:12px;margin-top:2px}
+.bar.sent{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 5px,transparent 5px 10px)}
+.week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));min-width:630px}
+.bar{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;position:absolute;z-index:1;height:18px;line-height:18px;color:#fff;border-radius:4px;padding:0 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#323232;color:#fff;padding:10px 16px;border-radius:8px;z-index:20;max-width:90vw}
+.bar.drag{opacity:.85;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:3;cursor:grabbing}
+#cm{position:fixed;z-index:10;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column;min-width:150px}#cm button{border:0;text-align:left}
+.bar.cl{border-top-left-radius:0;border-bottom-left-radius:0}.bar.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.day{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:2px;cursor:pointer;overflow:hidden}
+.day:hover{background:var(--hov)}.day.out .n{color:var(--mut);opacity:.6}
+.n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;font-size:12px;margin:2px}
+.sat .n,.dow.sat{color:var(--sat)}.sun .n,.dow.sun{color:var(--sun)}
+.today .n{background:var(--pri);color:#fff}
+.chip{display:block;color:#fff;border-radius:4px;padding:1px 6px;margin:1px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{color:var(--mut);font-size:12px;margin-left:6px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);width:min(420px,94vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+label{display:block;margin:10px 0 2px;color:var(--mut);font-size:12px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+input,select,textarea{width:100%}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#span{margin-top:8px;color:var(--mut);font-size:12px}#err{color:#d93025;margin-top:8px;min-height:1em}
+.msg{max-width:360px;margin:12vh auto;padding:0 16px;text-align:center}
+</style></head><body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<script>
+const DEV=[{n:"Krios G4",s:"Krios",c:"var(--a)",t:"#fff"},{n:"Arctis",s:"Arctis",c:"var(--b)",t:"#1b3a1f"}];
+const TM=["10:00","20:00"];
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const HC={};
+function hol(y){
+  if(HC[y])return HC[y];
+  const S=new Set(),dw=n=>(n+4)%7,nm=(m,k)=>{const f=dn(y,m,1);return f+(1-dw(f)+7)%7+7*(k-1)};
+  const ve=Math.floor(20.8431+.242194*(y-1980)-Math.floor((y-1980)/4)),ae=Math.floor(23.2488+.242194*(y-1980)-Math.floor((y-1980)/4));
+  const add=(m,d)=>S.add(dn(y,m,d));
+  add(0,1);S.add(nm(0,2));add(1,11);if(y>=2020)add(1,23);add(2,ve);add(3,29);add(4,3);add(4,4);add(4,5);
+  if(y==2020){add(6,23);add(6,24);add(7,10)}else if(y==2021){add(6,22);add(6,23);add(7,8)}
+  else{S.add(nm(6,3));if(y>=2016)add(7,11);S.add(nm(9,2))}
+  S.add(nm(8,3));add(8,ae);add(10,3);add(10,23);
+  const base=[...S].sort((a,b)=>a-b);
+  base.forEach(h=>{if(dw(h)===0){let x=h+1;while(S.has(x))x++;S.add(x)}});
+  base.forEach(h=>{if(S.has(h+2)&&!S.has(h+1)&&dw(h+1)!==0)S.add(h+1)});
+  return HC[y]=S}
+const isHol=n=>hol(new Date(n*864e5).getUTCFullYear()).has(n);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dn=(y,m,d)=>Math.floor(Date.UTC(y,m,d)/864e5);
+const fmt=n=>new Date(n*864e5).toISOString().slice(0,10);
+const parse=v=>Math.floor(Date.parse(v+"T00:00:00Z")/864e5);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+/* ===== 設定 =====
+   DATA_URL: Power Automate が出力する公開用データ（JSON）の場所。
+   同じフォルダに data.json を置くなら、そのままで構いません。別ドメインに置く場合は、
+   そのサーバー側で CORS（Access-Control-Allow-Origin）の許可が必要です。 */
+const DATA_URL="data.json";
+const _q=new URLSearchParams(location.search);
+const CFG={mode:"embed",dev:(_q.get("dev")||"").toLowerCase(),url:location.href.split("?")[0]};
+let db=true,R=[],cfg=true,TOKEN="",cur=new Date(),embed=CFG.mode==="embed",devF=CFG.dev==="krios"?0:CFG.dev==="arctis"?1:null,pdev=null,BASE=CFG.url,preview=false,ok=false;
+try{TOKEN=sessionStorage.getItem("tk")||""}catch(e){}ok=!!TOKEN;
+const isEmbed=()=>embed||preview;
+
+function render(){
+  if(embed){document.documentElement.lang="en";document.title="Equipment Reservation Calendar"}
+  const app=$("#app");
+  if(db===undefined||db===null&&cfg===undefined){app.innerHTML=`<div class="msg">${embed?"Loading…":"読み込み中…"}</div>`;return}
+  if(!db){app.innerHTML='<div class="msg">データベースに接続できません。claude.ai にサインインして開いてください。</div>';return}
+  if(!isEmbed()&&!ok){
+    app.innerHTML=`<div class="msg"><h2>クライオ電顕予約カレンダー</h2><p>IDとパスワードを入力してください</p><label style="text-align:left">ID</label><input id="uid" autocomplete="username" autocapitalize="off" spellcheck="false"><label style="text-align:left">パスワード</label><input id="pw" type="password" autocomplete="current-password"><div class="act"><button class="pri" id="go">開く</button></div><div id="err"></div></div>`;
+    $("#uid").onkeydown=e=>{if(e.key==="Enter")$("#pw").focus()};
+    $("#pw").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};
+    $("#go").onclick=async()=>{const u=$("#uid").value.trim(),v=$("#pw").value;if(!u||!v)return;
+      try{const r=await call("login",u,v);
+        if(!r.ok){$("#err").textContent=r.error==="locked"?"試行回数が多すぎます。しばらくしてからお試しください":"IDまたはパスワードが違います";return}
+        TOKEN=r.token;try{sessionStorage.setItem("tk",TOKEN)}catch(e){}ok=true;await load();render()}
+      catch(e){$("#err").textContent="通信エラーが発生しました"}};
+    return}
+  if(view==="mail"&&MR&&MD){renderMail();return}
+  const y=cur.getFullYear(),m=cur.getMonth(),first=dn(y,m,1),start=first-new Date(Date.UTC(y,m,1)).getUTCDay();
+  const t=new Date(),today=dn(t.getFullYear(),t.getMonth(),t.getDate());
+  const F=embed?devF:preview?pdev:null;
+  const RR0=(drag&&drag.moved?R.map(x=>x.id===drag.id?{...x,s:x.s+drag.d,e:x.e+drag.d}:x):R).filter(r=>F==null||r.dev===F);
+  const RR=isEmbed()?pubSplit(RR0):RR0;
+  let cells="";
+  for(let w=0;w<6;w++){
+    const w0=start+w*7,a=2*w0,z=a+13;
+    const rs=RR.filter(r=>r.s<=z&&r.e>=a).sort((p,q)=>p.s-q.s||q.e-p.e||p.dev-q.dev);
+    const ln=[[],[]],sub=new Map();
+    rs.forEach(r=>{const s=Math.max(r.s,a)-a,e=Math.min(r.e,z)-a,A=ln[r.dev];let k=A.findIndex(x=>x<s);if(k<0){k=A.length;A.push(-1)}A[k]=e;sub.set(r,k)});
+    const nk=Math.max(1,ln[0].length),na=Math.max(1,ln[1].length);
+    const bars=rs.map(r=>{
+      const s=Math.max(r.s,a)-a,e=Math.min(r.e,z)-a,cl=r.s<a,cr=r.e>z;
+      const k=sub.get(r),L=F!=null?k:(r.dev?nk:0)+k;
+      const txt=isEmbed()?(r.maint?"Maintenance":"Reserved"):`${r.sent?"✓ ":r.ext&&endMs(r.e)<Date.now()?"✉ ":""}${DEV[r.dev].s} ${esc(r.name)}`;
+      return `<span class="bar${cl?" cl":""}${cr?" cr":""}${drag&&drag.moved&&drag.id===r.id?" drag":""}${r.sent&&!isEmbed()?" sent":""}" style="left:calc(${s/14*100}% + ${cl?0:2}px);width:calc(${(e-s+1)/14*100}% - ${(cl?0:2)+(cr?0:2)}px);top:${28+L*20}px;background-color:${r.maint?"#757575":DEV[r.dev].c};color:${r.maint?"#fff":DEV[r.dev].t}" ${isEmbed()?"":`data-id="${r.id}" title="${esc(DEV[r.dev].n+" "+r.name)}"`}>${txt}</span>`}).join("");
+    let days="";
+    for(let k=0;k<7;k++){
+      const n=w0+k,dd=new Date(n*864e5),out=dd.getUTCMonth()!==m,wd=dd.getUTCDay(),hc=wd===6?" sat":(wd===0||isHol(n))?" sun":"";
+      days+=`<div class="day${hc}${out?" out":""}${n===today?" today":""}" data-n="${n}"><span class="n">${dd.getUTCDate()}</span></div>`}
+    cells+=`<div class="week" data-w0="${w0}" style="height:${Math.max(96,28+(F!=null?Math.max(1,ln[F].length):nk+na)*20+8)}px">${days}${bars}</div>`}
+  app.innerHTML=`<header>${isEmbed()?(F!=null?`<h1>${DEV[F].n}</h1>`:""):"<h1>クライオ電顕予約</h1>"}
+    <button id="td">${isEmbed()?"Today":"今日"}</button><button id="pv">‹</button><button id="nx">›</button><span id="title">${isEmbed()?MON[m]+" "+y:`${y}年${m+1}月`}</span>
+    ${isEmbed()||!embed?"":""}${embed?"":`<button id="pr">${preview?"編集画面に戻る":"埋め込み表示を確認"}</button>`}${preview?`<select id="pd" style="width:auto"><option value="">全機器</option>${DEV.map((d,i)=>`<option value="${i}" ${pdev===i?"selected":""}>${d.n}のみ</option>`).join("")}</select>`:""}
+    ${isEmbed()?"":'<button class="pri" id="add">＋ 予約</button>'}
+    <div class="legend">${F!=null?"":DEV.map(d=>`<span><i style="background:${d.c}"></i>${d.n}</span>`).join("")+'<span><i style="background:#757575"></i>Maintenance</span>'}</div></header>
+    ${preview?`<div class="urls"><b>公開用URL（クリックで選択）</b>${[["全機器","?mode=embed"],["Krios G4","?mode=embed&dev=krios"],["Arctis","?mode=embed&dev=arctis"]].map(([n,q])=>`<label>${n}</label><div class="row"><input readonly class="u" value="${BASE+q}"><button class="cp" style="flex:0 0 auto">コピー</button></div>`).join("")}</div>`:""}<div class="scroll"><div style="min-width:630px"><div class="grid">${(isEmbed()?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:"日月火水木金土".split("")).map((w,i)=>`<div class="dow${i==0?" sun":i==6?" sat":""}">${w}</div>`).join("")}</div>${cells}</div></div>`;
+  $("#td").onclick=()=>{cur=new Date();render()};
+  $("#pv").onclick=()=>{cur=new Date(y,m-1,1);render()};
+  $("#nx").onclick=()=>{cur=new Date(y,m+1,1);render()};
+  if($("#pr"))$("#pr").onclick=()=>{preview=!preview;render()};
+  app.querySelectorAll(".urls .row").forEach(w=>{
+    const i=w.querySelector("input"),pick=()=>{i.focus();i.select();i.setSelectionRange(0,i.value.length)};
+    i.onclick=i.onfocus=pick;
+    w.querySelector(".cp").onclick=async()=>{pick();let ok=false;
+      try{await navigator.clipboard.writeText(i.value);ok=true}catch(e){try{ok=document.execCommand("copy")}catch(e2){}}
+      toast(ok?"コピーしました":"選択しました。Ctrl+C（⌘+C）でコピーしてください")}});
+  if($("#pd"))$("#pd").onchange=e=>{pdev=e.target.value===""?null:+e.target.value;render()};
+  if(!isEmbed()){
+    $("#add").onclick=()=>openDlg(null,today);
+    app.querySelectorAll(".day").forEach(el=>el.onclick=()=>openDlg(null,+el.dataset.n));
+    app.querySelectorAll(".bar[data-id]").forEach(b=>{
+      b.onpointerdown=ev=>{if(ev.button!==0)return;ev.preventDefault();startDrag(ev,b.dataset.id)};
+      b.oncontextmenu=ev=>{ev.preventDefault();showMenu(ev,b.dataset.id)}})}
+}
+
+function pubSplit(L){
+  const out=[];
+  L.forEach(r=>{
+    if(r.maint){out.push(r);return}
+    let segs=[[r.s,r.e]];
+    L.filter(m=>m.maint&&m.dev===r.dev).forEach(m=>{
+      const n=[];
+      segs.forEach(([a,b])=>{
+        if(m.e<a||m.s>b){n.push([a,b]);return}
+        if(m.s>a)n.push([a,m.s-1]);
+        if(m.e<b)n.push([m.e+1,b])});
+      segs=n});
+    segs.forEach(([a,b])=>out.push({...r,s:a,e:b}))});
+  return out}
+function toast(m){const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),4000)}
+const sp=r=>{const f=n=>fmt(n);const sd=Math.floor(r.s/2),e=r.e%2?[(r.e+1)/2,"10:00"]:[r.e/2,"20:00"];return `${f(sd)} ${r.s%2?"20:00":"10:00"} 〜 ${f(e[0])} ${e[1]}`};
+function confirmDel(r){
+  const d=$("#dlg");
+  d.innerHTML=`<h3 style="margin:0 0 8px;font-weight:400">予約を削除しますか？</h3><div>${DEV[r.dev].n}　${esc(r.name)}</div><div style="color:var(--mut)">${sp(r)}</div><div id="err"></div>
+  <div class="act"><button id="cx">キャンセル</button><button id="ok" style="background:#d93025;border-color:#d93025;color:#fff">削除する</button></div>`;
+  $("#cx").onclick=()=>d.close();
+  $("#ok").onclick=async()=>{try{const x=await call("remove",TOKEN,r.id);if(!chk(x)){$("#err").textContent="削除できませんでした";return}await load();d.close()}catch(e){$("#err").textContent="削除できませんでした"}};
+  if(!d.open)d.showModal()}
+let drag=null;
+function slotAt(x,y){const el=document.elementsFromPoint(x,y).find(e=>e.classList&&e.classList.contains("week"));if(!el)return null;const b=el.getBoundingClientRect();return 2*(+el.dataset.w0)+Math.max(0,Math.min(13,Math.floor((x-b.left)/b.width*14)))}
+function startDrag(ev,id){
+  const r=R.find(x=>x.id===id);if(!r)return;closeMenu();
+  drag={id,r,g:slotAt(ev.clientX,ev.clientY),x:ev.clientX,y:ev.clientY,d:0,moved:false};
+  document.addEventListener("pointermove",dm);document.addEventListener("pointerup",du,{once:true});document.addEventListener("pointercancel",du,{once:true})}
+function dm(ev){
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<5)return;
+  const c=slotAt(ev.clientX,ev.clientY);if(c==null||drag.g==null)return;
+  drag.moved=true;const d=c-drag.g;if(d!==drag.d){drag.d=d;render()}}
+async function du(ev){
+  document.removeEventListener("pointermove",dm);
+  const D=drag;drag=null;if(!D)return;
+  if(!D.moved){openDlg(D.r);return}
+  if(D.d===0||ev.type==="pointercancel"){render();return}
+  const s=D.r.s+D.d,e=D.r.e+D.d;
+  const hit=R.find(x=>x.id!==D.r.id&&x.dev===D.r.dev&&x.s<=e&&x.e>=s&&(D.r.maint||!x.maint));
+  if(hit){toast("移動先に既存の予約があります（"+hit.name+"）");render();return}
+  try{const x=await call("move",TOKEN,D.r.id,s,e);if(!chk(x)){if(x&&x.error==="conflict")toast("移動先に既存の予約があります");render();return}await load()}catch(err){toast("移動できませんでした");render()}}
+const closeMenu=()=>{const m=$("#cm");if(m)m.remove()};
+function showMenu(ev,id){
+  closeMenu();const r=R.find(x=>x.id===id);if(!r)return;
+  const m=document.createElement("div");m.id="cm";
+  m.innerHTML='<button data-a="e">編集</button>'+(r.ext?'<button data-a="m">請求メール作成</button>':'')+'<button data-a="c">複製して新規作成</button><button data-a="d">削除</button>';
+  m.style.left=Math.min(ev.clientX,innerWidth-170)+"px";m.style.top=Math.min(ev.clientY,innerHeight-130)+"px";
+  m.onclick=async e=>{const a=e.target.dataset.a;closeMenu();
+    if(a==="e")openDlg(r);else if(a==="c")openDlg(null,0,r);else if(a==="m")openMail(r);
+    else if(a==="d")confirmDel(r)};
+  document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",closeMenu,{once:true}),0)}
+
+function openDlg(r,n,dup){
+  const d=$("#dlg"),v=r||dup||{dev:0,s:2*n,e:2*n+1,name:"",note:""};
+  const sd=Math.floor(v.s/2),ed=v.e%2?(v.e+1)/2:v.e/2,st=v.s%2,et=v.e%2?0:1;
+  const opt=(a,sel)=>a.map((x,i)=>`<option value="${i}" ${i===sel?"selected":""}>${x}</option>`).join("");
+  d.innerHTML=`<h3 style="margin:0 0 4px;font-weight:400">${r?"予約を編集":dup?"予約を複製":"予約を追加"}</h3>${r&&r.sent?`<div style="color:var(--mut);font-size:12px">請求メール送信済み：${esc(r.sent)}</div>`:""}${dup?'<div style="color:var(--mut);font-size:12px">日時を変更して保存してください</div>':""}
+  <label>機器</label><select id="dv">${opt(DEV.map(x=>x.n),v.dev)}</select>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--fg);font-size:14px"><input type="checkbox" id="mt" style="width:auto" ${v.maint?"checked":""}>メンテナンス目的</label>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--fg);font-size:14px"><input type="checkbox" id="ex" style="width:auto" ${v.ext?"checked":""}>学外ユーザー（請求メールの対象）</label>
+  <label>開始</label><div class="row"><input type="date" id="sd" value="${fmt(sd)}"><select id="ss">${opt(TM,st)}</select></div>
+  <label>終了</label><div class="row"><input type="date" id="ed" value="${fmt(ed)}"><select id="es">${opt(TM,et)}</select></div>
+  <div id="span"></div>
+  <label>予約者名</label><input id="nm" value="${esc(v.name)}"><label>メモ</label><textarea id="nt" rows="2">${esc(v.note)}</textarea>
+  <div id="err"></div>
+  <div class="act">${r?'<button id="del">削除</button><button id="dup"'+(r.ext?'':' style="margin-right:auto"')+'>複製</button>'+(r.ext?'<button id="ml" style="margin-right:auto">請求メール作成</button>':''):""}<button id="cx">キャンセル</button><button class="pri" id="sv">保存</button></div>`;
+  const get=()=>({dev:+$("#dv").value,s:2*parse($("#sd").value)+ +$("#ss").value,e:2*parse($("#ed").value)-(+$("#es").value?0:1)});
+  const time=(s,end)=>{const day=Math.floor(s/2),night=s%2;const dd=end?(night?day+1:day):day;return `${fmt(dd)} ${end?(night?"10:00":"20:00"):(night?"20:00":"10:00")}`};
+  const upd=()=>{const g=get();$("#span").textContent=isNaN(g.s+g.e)?"":`${time(g.s,0)} 〜 ${time(g.e,1)}（${(g.e-g.s+1)/2} 日分）`};
+  d.querySelectorAll("input,select").forEach(x=>x.onchange=upd);upd();
+  $("#cx").onclick=()=>d.close();
+  if(r)$("#dup").onclick=()=>{d.close();openDlg(null,0,r)};
+  if(r&&r.ext)$("#ml").onclick=()=>{d.close();openMail(r)};
+  if(r)$("#del").onclick=()=>confirmDel(r);
+  $("#sv").onclick=async()=>{
+    const g=get(),name=$("#nm").value.trim(),er=$("#err");
+    if(isNaN(g.s+g.e))return er.textContent="日付を入力してください";
+    if(g.e<g.s)return er.textContent="終了が開始より前になっています";
+    if(!name)return er.textContent="予約者名を入力してください";
+    const mt=$("#mt").checked,hit=R.find(x=>x.id!==r?.id&&x.dev===g.dev&&x.s<=g.e&&x.e>=g.s&&(mt||!x.maint));
+    if(hit)return er.textContent=`${mt&&!hit.maint?"通常の予約と重なるため、メンテナンスは登録できません":"すでに予約があります"}（${hit.name}：${time(hit.s,0)}〜${time(hit.e,1)}）`;
+    const data={...g,name,note:$("#nt").value.trim(),maint:$("#mt").checked,ext:$("#ex").checked};
+    try{const x=await call("save",TOKEN,{...data,id:r?r.id:""});if(!chk(x)){if(x&&x.error==="conflict")er.textContent="すでに予約があります（"+x.with+"）";else if(x&&x.error!=="auth")er.textContent="保存できませんでした";return}await load();d.close()}
+    catch(e){er.textContent="保存できませんでした（編集権限を確認してください）"}};
+  d.showModal();
+}
+
+let view="cal",MR=null,MD=null,M=null;
+const dayD=n=>new Date(n*864e5);
+const endMs=e=>{const d=dayD(e%2?(e+1)/2:e/2);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),e%2?10:20).getTime()};
+const etxt=e=>`${fmt(e%2?(e+1)/2:e/2)} ${e%2?"10:00":"20:00"}`;
+const yen=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const pick=(a,date)=>a.filter(x=>x.from<=date).sort((p,q)=>p.from<q.from?1:-1)[0];
+function confirmBox(title,html,ok,fn,red){
+  const d=$("#dlg");
+  d.innerHTML=`<h3 style="margin:0 0 8px;font-weight:400">${title}</h3><div>${html}</div><div class="act"><button id="cx">キャンセル</button><button id="ok" class="pri" ${red?'style="background:#d93025;border-color:#d93025"':""}>${ok}</button></div>`;
+  $("#cx").onclick=()=>d.close();$("#ok").onclick=()=>{d.close();fn()};
+  if(!d.open)d.showModal()}
+function pt(s,e){
+  const sd=dayD(Math.floor(s/2)),ed=dayD(e%2?(e+1)/2:e/2);
+  const f=(d,t,y)=>(y?d.getUTCFullYear()+"年":"")+(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日"+t;
+  return f(sd,s%2?"20:00":"10:00",1)+" - "+f(ed,e%2?"10:00":"20:00",sd.getUTCFullYear()!==ed.getUTCFullYear())}
+async function openMail(r){
+  const go=async()=>{try{const x=await call("getMailData",TOKEN,r.id);
+    if(!chk(x)){if(x&&x.error)toast(x.error==="notfound"?"予約が見つかりません":"読み込めませんでした");return}
+    MD=x;MR=r;M=null;view="mail";render();window.scrollTo(0,0)}catch(e){toast("通信エラーが発生しました")}};
+  if(endMs(r.e)>Date.now())confirmBox("⚠ 予約期間がまだ終了していません",`<p style="color:#d93025">終了予定：${etxt(r.e)}</p><p>利用が終わる前に請求メールを作成しようとしています。メール作成画面を開きますか？</p>`,"開く",go,true);
+  else go()}
+function mailText(){
+  const r=MR,D=MD,s=M.s,e=M.e,date=fmt(Math.floor(s/2)),days=(e-s+1)/2;
+  const lines=M.cons.map(c=>{const rows=D.cons.filter(x=>x.name===c.name),pr=pick(rows,date),p=pr?pr.price:0;
+    return {t:`${c.name}　${yen(p)} x ${c.qty}${rows[0]?rows[0].unit||"":""} = ${yen(p*c.qty)} 円`,amt:p*c.qty}});
+  const fee=(M.price||0)*days,total=fee+lines.reduce((a,x)=>a+x.amt,0);
+  const body=`総合技術部\n中野様\n\nお世話になっております。異分野基礎科学研究所国際構造生物学研究センターです。\n\n下記の通り、クライオ電顕に${M.type}からの利用がありましたので、請求書の発行をお願いいたします。\n\n利用者：\n${M.info}\n\n利用料：\n電顕（${DEV[r.dev].n}）利用\n　利用区分：${M.cls}\n　利用期間：${days}日間（${pt(s,e)}）\n　料金：${yen(M.price||0)} x ${days} = ${yen(fee)} 円\n\n消耗品利用\n${lines.length?lines.map(x=>"　"+x.t).join("\n"):"　なし"}\n\n合計：${yen(total)} 円\n${(M.memo||"").trim()?"\n"+M.memo.trim()+"\n":""}\n\n以上、どうぞよろしくお願いいたします。`;
+  return {subject:"クライオ電顕利用料の請求書発行依頼",body,total,days}}
+function renderMail(){
+  const r=MR,D=MD,fees=D.equip.filter(x=>x.dev===DEV[r.dev].n),cls=[...new Set(fees.map(x=>x.cls))],cn=[...new Set(D.cons.map(x=>x.name))];
+  if(!M){M={u:-1,type:"企業",info:"",s:r.s,e:r.e,cls:cls[0]||"",price:null,auto:true,cons:[],memo:""};
+    const i=D.users.findIndex(u=>u.name&&(r.name.includes(u.name)||u.name.includes(r.name)));
+    if(i>=0){M.u=i;M.type=/学外/.test(D.users[i].type)?"学外":"企業";M.info=D.users[i].info}}
+  const sd=Math.floor(M.s/2),ed=M.e%2?(M.e+1)/2:M.e/2,g=id=>$("#"+id);
+  const opt=(a,sel)=>a.map((x,i)=>`<option value="${i}" ${i===sel?"selected":""}>${esc(x)}</option>`).join("");
+  $("#app").innerHTML=`<header><button id="m_bk">← 予約表に戻る</button><h1>請求書発行依頼メールの作成</h1></header>
+  <div class="mail"><div>
+    <div id="m_w"></div>
+    <div class="card"><b>予約</b><br>${esc(DEV[r.dev].n)}　${esc(r.name)}<br>${sp(r)}${r.sent?`<br><b style="color:var(--sun)">送信済み：${esc(r.sent)}</b>`:""}</div>
+    <label>ユーザー（連絡先）</label><select id="m_u"><option value="-1">（選択してください）</option>${D.users.map((u,i)=>`<option value="${i}" ${i===M.u?"selected":""}>${esc(u.name)}</option>`).join("")}</select>
+    <label>利用者情報（メール本文に入ります。編集できます）</label><textarea id="m_i" rows="4">${esc(M.info)}</textarea>
+    <label>区分</label><select id="m_t"><option ${M.type==="学外"?"selected":""}>学外</option><option ${M.type==="企業"?"selected":""}>企業</option></select>
+    <label>利用期間（<span id="m_days"></span>）</label>
+    <div class="row"><input type="date" id="m_sd" value="${fmt(sd)}"><select id="m_ss">${opt(TM,M.s%2)}</select></div>
+    <div class="row" style="margin-top:6px"><input type="date" id="m_ed" value="${fmt(ed)}"><select id="m_es">${opt(TM,M.e%2?0:1)}</select></div>
+    <label>利用区分（機器使用料金テーブル）</label><select id="m_c">${cls.length?cls.map(c=>`<option ${c===M.cls?"selected":""}>${esc(c)}</option>`).join(""):'<option value="">（料金テーブルに該当なし）</option>'}</select>
+    <label>単価（円/日）</label><input id="m_p" type="number" min="0"><div class="hint" id="m_pn"></div>
+    <label>消耗品</label><div id="m_cl"></div><button id="m_ca">＋ 消耗品を追加</button>
+    <label>追記（自由記述・任意）</label><textarea id="m_memo" rows="4" placeholder="例：サンプルの扱いに関する連絡、請求書の送付先の指定など">${esc(M.memo)}</textarea><div class="hint">「合計」の下、「以上、どうぞよろしくお願いいたします。」の上に入ります</div>
+  </div><div>
+    <div class="card"><b>メールのプレビュー</b><div class="hint">この内容で送信されます</div><pre id="pv" style="margin-top:8px"></pre></div>
+    <div id="m_err" style="color:#d93025;min-height:1.2em"></div>
+    <div class="act"><button class="pri" id="m_send">送信する</button></div>
+  </div></div>`;
+  const readP=()=>{const s=2*parse(g("m_sd").value)+ +g("m_ss").value,e=2*parse(g("m_ed").value)-(+g("m_es").value?0:1);if(!isNaN(s+e)){M.s=s;M.e=e}M.auto=true;upd()};
+  const drawC=()=>{
+    g("m_cl").innerHTML=M.cons.length?M.cons.map((c,i)=>`<div class="row" style="margin-bottom:6px"><select class="cn" data-i="${i}">${cn.map(n=>`<option ${n===c.name?"selected":""}>${esc(n)}</option>`).join("")}</select><input class="cq" data-i="${i}" type="number" min="0" step="any" value="${c.qty}" style="max-width:90px"><button class="cd" data-i="${i}" style="flex:0 0 auto">削除</button></div>`).join(""):'<div class="hint">なし</div>';
+    document.querySelectorAll(".cn").forEach(x=>x.onchange=()=>{M.cons[+x.dataset.i].name=x.value;upd()});
+    document.querySelectorAll(".cq").forEach(x=>x.oninput=()=>{M.cons[+x.dataset.i].qty=+x.value||0;upd()});
+    document.querySelectorAll(".cd").forEach(x=>x.onclick=()=>{M.cons.splice(+x.dataset.i,1);drawC();upd()})};
+  g("m_bk").onclick=()=>{view="cal";M=null;render()};
+  g("m_u").onchange=e=>{const i=+e.target.value;M.u=i;if(i>=0){const u=D.users[i];M.type=/学外/.test(u.type)?"学外":"企業";M.info=u.info;g("m_i").value=M.info;g("m_t").value=M.type}upd()};
+  g("m_memo").oninput=e=>{M.memo=e.target.value;upd()};
+  g("m_i").oninput=e=>{M.info=e.target.value;upd()};
+  g("m_t").onchange=e=>{M.type=e.target.value;upd()};
+  ["m_sd","m_ss","m_ed","m_es"].forEach(id=>g(id).onchange=readP);
+  g("m_c").onchange=e=>{M.cls=e.target.value;M.auto=true;upd()};
+  g("m_p").oninput=e=>{M.price=e.target.value===""?null:+e.target.value;M.auto=false;upd()};
+  g("m_ca").onclick=()=>{if(!cn.length){toast("消耗品料金テーブルに品目がありません");return}M.cons.push({name:cn[0],qty:1});drawC();upd()};
+  g("m_send").onclick=()=>{
+    const t=mailText(),er=g("m_err");er.textContent="";
+    if(!M.info.trim())return er.textContent="利用者情報を入力してください";
+    if(M.e<M.s)return er.textContent="利用期間が正しくありません";
+    if(M.price==null||isNaN(M.price))return er.textContent="単価が未設定です（料金テーブルを確認してください）";
+    const early=endMs(r.e)>Date.now(),again=!!r.sent;
+    confirmBox("メールを送信しますか？",`<p>宛先：${esc(D.to)}${D.replyTo?"<br>返信先："+esc(D.replyTo):""}<br>件名：${esc(t.subject)}<br>合計：${yen(t.total)} 円</p>${early?'<p style="color:#d93025">⚠ 予約期間がまだ終了していません。</p>':""}${again?`<p style="color:#d93025">⚠ すでに送信済みです（${esc(r.sent)}）。再送信しますか？</p>`:""}<p>画面のプレビューの内容で送信します。</p>`,"送信する",async()=>{
+      try{const x=await call("sendBilling",TOKEN,r.id,t.subject,t.body);
+        if(!chk(x)){er.textContent=x&&x.error==="noto"?"宛先が未設定です（Code.gs の BILLING_TO を設定してください）":x&&x.error==="send"?"送信に失敗しました："+x.message:"送信できませんでした";return}
+        toast("メールを送信しました");view="cal";M=null;await load();render()}
+      catch(e){er.textContent="通信エラーが発生しました"}},early||again)};
+  function upd(){
+    const date=fmt(Math.floor(M.s/2)),f=pick(D.equip.filter(x=>x.dev===DEV[r.dev].n&&x.cls===M.cls),date);
+    if(M.auto){M.price=f?f.price:null;g("m_p").value=M.price==null?"":M.price}
+    g("m_pn").textContent=M.auto?(f?`料金テーブル（適用開始日 ${f.from}）の単価を適用`:"料金テーブルに該当なし。単価を直接入力してください"):"単価を手入力で変更しています";
+    const t=mailText();g("m_days").textContent=`${t.days}日間`;
+    g("pv").textContent=`宛先：${D.to}${D.replyTo?"\n返信先："+D.replyTo:""}\n件名：${t.subject}\n\n${t.body}`;
+    g("m_w").innerHTML=endMs(r.e)>Date.now()?`<div class="warnbox">⚠ この予約はまだ終了していません（終了予定：${etxt(r.e)}）</div>`:""}
+  drawC();upd()}
+function call(fn,...a){return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a))}
+function chk(x){
+  if(x&&x.error==="auth"){TOKEN="";ok=false;try{sessionStorage.removeItem("tk")}catch(e){}const d=$("#dlg");if(d.open)d.close();render();return false}
+  return !!(x&&x.ok)}
+async function load(){
+  try{
+    if(embed){try{const res=await fetch(DATA_URL+(DATA_URL.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});if(!res.ok)throw new Error(res.status);const j=await res.json();R=(Array.isArray(j)?j:j.items||[]).map((x,i)=>({id:"p"+i,dev:Number(x.dev),s:Number(x.s),e:Number(x.e),maint:!!x.maint}));render()}catch(e){toast("Failed to load data. Please try again later.")}return}
+    if(!TOKEN)return;
+    const x=await call("listAll",TOKEN);
+    if(!chk(x))return;
+    R=x.items;if(view!=="mail")render()
+  }catch(e){if(embed)toast("Failed to load data. Please try again later.")}}
+(async()=>{render();await load();setInterval(()=>{if(!drag&&!$("#dlg").open&&view!=="mail")load()},30000)})();
+</script></body></html>
