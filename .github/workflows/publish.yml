@@ -1,0 +1,44 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [update-data]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write data.json from payload
+        env:
+          DATA: ${{ toJSON(github.event.client_payload) }}
+        run: |
+          if [ -n "$DATA" ] && [ "$DATA" != "null" ]; then
+            printf '%s' "$DATA" > site/data.json
+          fi
+          jq -e '.items | type == "array"' site/data.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
